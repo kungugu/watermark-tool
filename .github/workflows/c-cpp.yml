@@ -1,0 +1,27 @@
+name: C++ build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Check watermark result
+        run: |
+          ./build/WaterMarkTool test_data/original.bmp test_data/watermark.bmp build/result.bmp
+          cmp test_data/result.bmp build/result.bmp
