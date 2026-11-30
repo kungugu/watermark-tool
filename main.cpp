@@ -1,12 +1,13 @@
 #include <iostream>
+#include <algorithm>
 #include "image.h"
 
 const double kTransparencyCoefficient = 0.3;
 
-void WatermarkMaker(Image* original_image, Image* watermark_image, Image* result_image) {
+bool WatermarkMaker(Image* original_image, Image* watermark_image, Image* result_image) {
     if (!result_image) {
         std::cerr << "Ошибка: указатель на результат (result_image) равен nullptr." << std::endl;
-        return;
+        return false;
     }
 
     int original_width = original_image->getWidth();
@@ -14,15 +15,18 @@ void WatermarkMaker(Image* original_image, Image* watermark_image, Image* result
     int watermark_width = watermark_image->getWidth();
     int watermark_height = watermark_image->getHeight();
 
-    if (original_width * original_height * watermark_width * watermark_height <= 0) {
+    if (std::min({original_width, original_height, watermark_width, watermark_height}) <= 0) {
         std::cerr << "Ошибка: одно из изображений имеет недопустимые размеры." << std::endl;
-        return;
+        return false;
     }
 
     int overlap_width = std::min(original_width, watermark_width);
     int overlap_height = std::min(original_height, watermark_height);
 
-    result_image->create(original_width, original_height);
+        if (!result_image->create(original_width, original_height)) {
+        std::cerr << "Не удалось создать изображение результата.\n";
+        return false;
+    }
 
     for (int y = 0; y < original_height; y++) {
         for (int x = 0; x < original_width; x++) {
@@ -48,25 +52,37 @@ void WatermarkMaker(Image* original_image, Image* watermark_image, Image* result
             result_image->setPixel(x, y, result_blue, result_green, result_red);
         }
     }
+    return true;
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+    if(argc != 4){
+        std::cerr << "WaterMarkTool original.bmp watermark.bmp result.bmp";
+        return 1;
+    }
     Image orig;
     Image mark;
     Image res;
 
-    if (!orig.load("test_data/original.bmp")) {
-        std::cerr << "Не удалось загрузить original.bmp. Убедитесь, что файл существует." << std::endl;
+    if (!orig.load(argv[1])) {
+        std::cerr << "Не удалось загрузить " << argv[1] << ". Убедитесь, что файл существует." << std::endl;
         return 1;
     }
 
-    if (mark.load("test_data/watermark.bmp")) {
-        WatermarkMaker(&orig, &mark, &res);
-        if (res.save("test_data/result.bmp")) {
-            std::cout << "Тест пройден" << std::endl;
-        }
-    } else {
-        std::cout << "watermark.bmp не найден" << std::endl;
+    if(!mark.load(argv[2])){
+        std::cerr << "Не удалось загрузить " << argv[2] << ". Убедитесь, что файл существует." << std::endl;
+        return 1;
     }
+
+   if (!WatermarkMaker(&orig, &mark, &res)) {
+        return 1;
+    }
+
+    if (!res.save(argv[3])) {
+        std::cerr << "Не удалось сохранить результат в " << argv[3] << '\n';
+        return 1;
+    }
+
+    std::cout << "Результат сохранён в " << argv[3] << '\n';
     return 0;
 }
